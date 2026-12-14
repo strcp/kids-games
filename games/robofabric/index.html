@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RoboFabric - Impressora de Água</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#0f1d34;
+  --panel:#173158;
+  --panel2:#21457b;
+  --line:#8ed2ff;
+  --gold:#ffc94b;
+  --mint:#67efc9;
+  --red:#ff7b75;
+  --soft:#eef8ff;
+}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:radial-gradient(circle at top,#1d3d68 0%,#0f1d34 55%,#0b1528 100%);color:var(--soft)}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+.titlebox{background:linear-gradient(180deg,#224b82,#163458);border:3px solid var(--line);border-radius:22px;padding:12px 14px;box-shadow:0 10px 28px #0006}
+h1{margin:0;font-size:clamp(28px,4vw,44px);letter-spacing:1px;text-shadow:0 3px 0 #0a1730}
+.subtitle{margin-top:4px;color:#cce9ff;font-weight:700}
+.machine-tabs{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 12px}
+.machine-tabs button,.controls button,.smallbtn{appearance:none;border:none;border-radius:16px;padding:12px 14px;font-weight:900;cursor:pointer;color:#0e2242;background:linear-gradient(180deg,#fff6b1,#ffc94b);box-shadow:0 4px 0 #c48b16,0 8px 16px #0005;transition:transform .08s ease}
+.machine-tabs button:active,.controls button:active,.smallbtn:active{transform:translateY(2px)}
+.machine-tabs button.active{background:linear-gradient(180deg,#9af8dd,#53deb9);box-shadow:0 4px 0 #239c80,0 8px 16px #0005}
+.layout{display:grid;grid-template-columns:360px 1fr;gap:14px}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:3px solid #6ebfff;border-radius:22px;padding:14px;box-shadow:0 10px 28px #0005}
+.card h2,.card h3{margin:0 0 10px 0}
+.label{font-size:13px;font-weight:900;letter-spacing:.5px;color:#bde9ff;text-transform:uppercase;margin-bottom:6px}
+.canvasbox{background:#ffffff;border:3px solid #a9d8ff;border-radius:18px;padding:8px}
+canvas{display:block;width:100%;height:auto;border-radius:14px;background:white;touch-action:none}
+.controls,.secondary{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.controls button{flex:1 1 45%;min-width:120px}
+.secondary .smallbtn{background:linear-gradient(180deg,#d6eeff,#97cbff);box-shadow:0 4px 0 #4b8dcb,0 8px 16px #0004;color:#0d2950}
+input[type=color]{width:58px;height:48px;border:none;border-radius:14px;background:transparent;padding:0;cursor:pointer}
+#sceneWrap{position:relative;min-height:560px;overflow:hidden}
+#scene{position:relative;height:370px;border-radius:24px;border:4px solid #8ed2ff;background:linear-gradient(180deg,#4d7ec2 0%,#2b528a 44%,#183256 44%,#17304f 100%);overflow:hidden}
+.gear,.light{position:absolute;border-radius:50%}
+.gear{width:52px;height:52px;border:8px solid #8eb7da;opacity:.25}
+.gear:before,.gear:after{content:"";position:absolute;background:#8eb7da}
+.gear:before{left:18px;top:-13px;width:8px;height:78px}
+.gear:after{top:18px;left:-13px;width:78px;height:8px}
+#g1{left:18px;top:18px}.g2{right:28px;top:26px;width:62px;height:62px}
+.conveyor{position:absolute;left:0;right:0;bottom:0;height:84px;background:linear-gradient(180deg,#4d5966,#303944);border-top:4px solid #a6cee7}
+.conveyor:before{content:"";position:absolute;left:0;right:0;top:18px;height:14px;background:repeating-linear-gradient(90deg,#1d242d 0 18px,#8190a0 18px 36px)}
+.machine{position:absolute;left:50%;top:58px;transform:translateX(-50%);width:min(90%,530px);height:210px;border-radius:26px;background:linear-gradient(180deg,#a9c6e5,#6f98c2);border:5px solid #4b6d8f;box-shadow:inset 0 -18px 0 #55799e,0 10px 20px #0004}
+.machine:before{content:"";position:absolute;left:20px;right:20px;top:26px;height:56px;border-radius:18px;background:linear-gradient(180deg,#203d63,#10243d);border:4px solid #4b6d8f}
+.machine:after{content:"";position:absolute;left:24px;bottom:20px;width:120px;height:74px;border-radius:18px;background:linear-gradient(180deg,#26486f,#163253);border:4px solid #4b6d8f}
+.brand{position:absolute;left:50%;top:16px;transform:translateX(-50%);font-size:28px;font-weight:900;color:#e9f8ff;text-shadow:0 2px 0 #10243d;z-index:3}
+.lights{position:absolute;right:30px;bottom:28px;display:flex;gap:10px;z-index:3}
+.light{position:relative;width:22px;height:22px;border:3px solid #26486f;background:#5ef0be;box-shadow:0 0 10px #5ef0be}
+.light.red{background:#ff7b75;box-shadow:0 0 10px #ff7b75}.light.yellow{background:#ffd95e;box-shadow:0 0 10px #ffd95e}
+.nozzle{position:absolute;left:50%;top:104px;transform:translateX(-50%);width:110px;height:32px;border-radius:10px;background:linear-gradient(180deg,#e5f2ff,#90aecb);border:4px solid #4b6d8f;z-index:4}
+.nozzle:after{content:"";position:absolute;left:43px;top:28px;width:16px;height:44px;border-radius:10px;background:linear-gradient(180deg,#95b4d0,#607f9f)}
+#paperZone{position:absolute;left:50%;top:176px;transform:translateX(-50%);width:220px;height:110px;z-index:3}
+.layerStack{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:180px;height:16px;border-radius:10px;background:#f7fbff;border:3px solid #c9deef;box-shadow:0 4px 0 #b7cfe3}
+.layerSheet{position:absolute;left:50%;transform:translateX(-50%);width:170px;height:14px;border-radius:10px;background:#fbfdff;border:2px solid #d6e7f3;display:none}
+#s1{bottom:14px}#s2{bottom:24px}#s3{bottom:34px}#s4{bottom:44px}
+#creation{position:absolute;left:50%;top:0;transform:translateX(-50%);width:150px;height:100px;border-radius:10px;filter:drop-shadow(0 6px 5px #0005);display:none;background:white}
+#creation.wiggle{animation:wiggle .7s infinite alternate ease-in-out}
+#creation.floaty{animation:floaty 1.1s infinite alternate ease-in-out}
+#tank{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:300px;height:106px;border-radius:22px;border:5px solid #9de5ff;background:linear-gradient(180deg,#a1ebff66 0%,#3ec3f266 30%,#2290d866 100%);display:none;overflow:hidden;box-shadow:0 0 20px #56d3ff55 inset}
+#tank:before{content:"≈  ≈  ≈  ≈  ≈  ≈";position:absolute;left:16px;right:16px;top:4px;color:#e3fcff;font-size:28px;letter-spacing:4px}
+#tank.bubbles:after{content:"• • • • •";position:absolute;left:30px;bottom:12px;color:#e9ffff;font-size:26px;animation:bubbles .9s infinite alternate}
+#hintBubble{margin-top:12px;padding:12px 14px;border-radius:18px;background:linear-gradient(180deg,#143056,#102748);border:2px solid #73c6ff;font-weight:800;color:#d7f1ff;min-height:58px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.stat{background:linear-gradient(180deg,#163154,#122849);border:2px solid #6cbcf5;border-radius:18px;padding:10px;text-align:center}
+.stat strong{display:block;font-size:22px;color:#fff2b3}
+#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px}
+.thumb{background:linear-gradient(180deg,#fff,#d9efff);border:3px solid #97d0ff;border-radius:16px;padding:6px;text-align:center}
+.thumb img{width:100%;display:block;border-radius:10px;background:#fff}
+.thumb span{display:block;color:#12345d;font-weight:900;font-size:12px;margin-top:4px}
+.modeTag{display:inline-block;padding:6px 10px;border-radius:999px;background:#102746;border:2px solid #6cbcf5;color:#daf3ff;font-size:12px;font-weight:900}
+@keyframes wiggle{from{transform:translateX(-50%) rotate(-7deg) skew(-4deg)}to{transform:translateX(-50%) rotate(7deg) skew(4deg)}}
+@keyframes floaty{from{transform:translateX(-50%) translateY(0)}to{transform:translateX(-50%) translateY(-9px)}}
+@keyframes bubbles{from{transform:translateY(0);opacity:.55}to{transform:translateY(-8px);opacity:1}}
+@media (max-width:930px){.layout{grid-template-columns:1fr}.controls button{flex:1 1 40%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="titlebox">
+    <h1>🏭 RoboFabric</h1>
+    <div class="subtitle">Fábrica antiga dos robôs, agora com a nova <b>Impressora de Água</b>!</div>
+  </div>
+
+  <div class="machine-tabs">
+    <button id="tab-paper" onclick="changeMode('paper')">🧻 Impressora de Papel</button>
+    <button id="tab-3d" onclick="changeMode('3d')">🧊 Impressora 3D</button>
+    <button id="tab-water" onclick="changeMode('water')">💧 Impressora de Água</button>
+    <span class="modeTag" id="modeTag">Modo: Impressora de Papel</span>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <h2>Painel de Criação</h2>
+      <div class="label">Desenha tua invenção</div>
+      <div class="canvasbox"><canvas id="draw" width="320" height="200"></canvas></div>
+      <div class="secondary">
+        <button class="smallbtn" onclick="presetRobot()">🤖 Robô pronto</button>
+        <button class="smallbtn" onclick="presetFish()">🐟 Peixe molinho</button>
+        <button class="smallbtn" onclick="presetSpider()">🕷️ Aranha de papel</button>
+        <button class="smallbtn" onclick="clearDraw()">🧽 Limpar</button>
+        <label class="smallbtn" style="display:flex;align-items:center;gap:8px">🎨 Cor <input id="color" type="color" value="#203c68"></label>
+      </div>
+      <div class="controls">
+        <button id="btnStack" onclick="addPaper()">🧻 Papel (0/4)</button>
+        <button id="btnPrint" onclick="printCreation()">🖨️ Imprimir</button>
+        <button id="btnDip" onclick="dipInWater()">💧 Mergulhar</button>
+        <button id="btnAnimate" onclick="animateCreation()">⚙️ Articular!</button>
+        <button id="btnSave" onclick="saveCreation()">⭐ Guardar</button>
+        <button id="btnReset" onclick="resetFactory()">🔄 Reiniciar</button>
+      </div>
+      <div id="hintBubble">Escolhe uma impressora, desenha tua criação e começa a fabricar.</div>
+      <div class="stats">
+        <div class="stat"><div>Criações guardadas</div><strong id="count">0</strong></div>
+        <div class="stat"><div>Papel empilhado</div><strong id="stackCount">0</strong></div>
+        <div class="stat"><div>Máquina atual</div><strong id="machineShort">Papel</strong></div>
+      </div>
+    </div>
+
+    <div class="card" id="sceneWrap">
+      <h2>Salão da Fábrica</h2>
+      <div id="scene">
+        <div class="gear" id="g1"></div>
+        <div class="gear g2"></div>
+        <div class="machine">
+          <div class="brand">ROBOFABRIC</div>
+          <div class="lights">
+            <div class="light"></div>
+            <div class="light yellow"></div>
+            <div class="light red"></div>
+          </div>
+        </div>
+        <div class="nozzle" id="nozzle"></div>
+        <div id="paperZone">
+          <div class="layerSheet" id="s4"></div>
+          <div class="layerSheet" id="s3"></div>
+          <div class="layerSheet" id="s2"></div>
+          <div class="layerSheet" id="s1"></div>
+          <div class="layerStack"></div>
+          <img id="creation" alt="Criação fabricada">
+        </div>
+        <div id="tank"></div>
+        <div class="conveyor"></div>
+      </div>
+      <h3 style="margin-top:14px">Minhas criações</h3>
+      <div id="gallery"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas=document.getElementById('draw');
+const ctx=canvas.getContext('2d');
+const creation=document.getElementById('creation');
+const hint=document.getElementById('hintBubble');
+const tank=document.getElementById('tank');
+const modeTag=document.getElementById('modeTag');
+const machineShort=document.getElementById('machineShort');
+const stackCountEl=document.getElementById('stackCount');
+const countEl=document.getElementById('count');
+const btnStack=document.getElementById('btnStack');
+const btnPrint=document.getElementById('btnPrint');
+const btnDip=document.getElementById('btnDip');
+const btnAnimate=document.getElementById('btnAnimate');
+const btnSave=document.getElementById('btnSave');
+const layerEls=[document.getElementById('s1'),document.getElementById('s2'),document.getElementById('s3'),document.getElementById('s4')];
+
+let mode='paper';
+let stackCount=0;
+let stage='idle';
+let busy=false;
+let drawing=false;
+let animateToggle=false;
+
+function $(id){return document.getElementById(id)}
+
+function clearDraw(){ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height)}
+clearDraw();
+
+function getPos(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height]}
+canvas.onpointerdown=e=>{drawing=true;canvas.setPointerCapture(e.pointerId);const [x,y]=getPos(e);ctx.beginPath();ctx.moveTo(x,y);ctx.strokeStyle=$('color').value;ctx.lineWidth=5;ctx.lineCap='round';ctx.lineTo(x,y);ctx.stroke()}
+canvas.onpointermove=e=>{if(!drawing) return;const [x,y]=getPos(e);ctx.lineTo(x,y);ctx.stroke()}
+canvas.onpointerup=canvas.onpointercancel=()=>drawing=false;
+
+function presetRobot(){
+  clearDraw();
+  ctx.fillStyle='#4dc4d9'; ctx.strokeStyle='#203c68'; ctx.lineWidth=4;
+  [[118,18,84,50],[104,78,112,60],[72,82,24,54],[224,82,24,54],[118,144,28,36],[174,144,28,36]].forEach(r=>{ctx.fillRect(...r);ctx.strokeRect(...r)});
+  ctx.fillStyle='#fff'; ctx.fillRect(136,34,14,14); ctx.fillRect(170,34,14,14);
+  ctx.fillStyle='#ffc94b'; ctx.fillRect(144,96,32,20);
+}
+function presetFish(){
+  clearDraw();
+  ctx.fillStyle='#71c7ff'; ctx.strokeStyle='#204061'; ctx.lineWidth=4;
+  ctx.beginPath(); ctx.ellipse(155,100,68,42,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(219,100); ctx.lineTo(274,62); ctx.lineTo(274,138); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(126,90,10,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#203c68'; ctx.beginPath(); ctx.arc(128,90,4,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#203c68'; ctx.beginPath(); ctx.arc(150,108,18,.2,2.7); ctx.stroke();
+}
+function presetSpider(){
+  clearDraw();
+  ctx.strokeStyle='#263b5a'; ctx.fillStyle='#8e7cff'; ctx.lineWidth=4;
+  for(let i=0;i<4;i++){
+    let y=84+i*13;
+    ctx.beginPath(); ctx.moveTo(110,y); ctx.lineTo(76,y-18); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(210,y); ctx.lineTo(244,y-18); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.ellipse(160,108,46,35,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(145,99,7,0,Math.PI*2); ctx.arc(175,99,7,0,Math.PI*2); ctx.fill();
+}
+
+function changeMode(next){
+  if(busy) return;
+  mode=next;
+  document.querySelectorAll('.machine-tabs button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+(next==='3d'?'3d':next)).classList.add('active');
+  const nameMap={paper:'Impressora de Papel', '3d':'Impressora 3D', water:'Impressora de Água'};
+  const shortMap={paper:'Papel','3d':'3D',water:'Água'};
+  modeTag.textContent='Modo: '+nameMap[next];
+  machineShort.textContent=shortMap[next];
+  hint.textContent = next==='water'
+    ? 'Na Impressora de Água, coloca 4 papéis antes de imprimir. Depois mergulha e articula.'
+    : next==='3d'
+    ? 'Na Impressora 3D, imprime direto e faz tua invenção ganhar volume.'
+    : 'Na Impressora de Papel, desenha e imprime uma criação clássica da fábrica.';
+  tank.style.display = next==='water' ? 'block' : 'none';
+  resetFactory(false);
+}
+
+function updateButtons(){
+  btnStack.style.display = mode==='water' ? 'inline-block' : 'none';
+  btnDip.style.display = mode==='water' ? 'inline-block' : 'none';
+  btnStack.disabled = busy || stage!=='idle';
+  btnPrint.disabled = busy || (mode==='water' && stackCount<4) || stage!=='idle';
+  btnDip.disabled = busy || stage!=='printed' || mode!=='water';
+  btnAnimate.disabled = busy || !['printed','wet','animated'].includes(stage) || (mode==='water' && stage==='printed');
+  btnSave.disabled = busy || !['printed','wet','animated'].includes(stage) || (mode==='water' && stage==='printed');
+}
+
+function refreshLayers(){
+  stackCountEl.textContent=stackCount;
+  btnStack.textContent='🧻 Papel ('+stackCount+'/4)';
+  layerEls.forEach((el,i)=>el.style.display = mode==='water' && i<stackCount ? 'block':'none');
+}
+
+function addPaper(){
+  if(busy || mode!=='water' || stage!=='idle') return;
+  stackCount=Math.min(4,stackCount+1); refreshLayers();
+  hint.textContent = stackCount<4 ? 'Boa! Agora coloca mais papel até chegar em 4.' : 'Perfeito! Agora a Impressora de Água já pode imprimir.';
+  updateButtons();
+}
+
+function spinNozzle(){
+  $('nozzle').animate([{transform:'translateX(-50%) translateX(-90px)'},{transform:'translateX(-50%) translateX(90px)'},{transform:'translateX(-50%) translateX(-30px)'},{transform:'translateX(-50%) translateX(0)'}],{duration:1200,easing:'ease-in-out'});
+}
+
+function printCreation(){
+  if(busy || stage!=='idle') return;
+  if(mode==='water' && stackCount<4){hint.textContent='Faltam papéis! A Impressora de Água precisa de 4.'; return;}
+  busy=true; updateButtons();
+  hint.textContent='Imprimindo tua criação...';
+  creation.src=canvas.toDataURL('image/png');
+  creation.style.display='block';
+  creation.className='';
+  creation.style.top='0px';
+  creation.style.filter = mode==='3d' ? 'drop-shadow(10px 8px 0 #7d97ac) brightness(1.02)' : 'drop-shadow(0 6px 5px #0005)';
+  spinNozzle();
+  setTimeout(()=>{
+    busy=false;
+    stage='printed';
+    hint.textContent = mode==='water' ? 'Criação pronta! Agora mergulha na água.' : mode==='3d' ? 'Robô 3D pronto! Agora tu pode articular ou guardar.' : 'Criação de papel pronta! Agora tu pode articular ou guardar.';
+    updateButtons();
+  },1300);
+}
+
+function dipInWater(){
+  if(busy || mode!=='water' || stage!=='printed') return;
+  busy=true; updateButtons();
+  hint.textContent='Blub blub... a criação está entrando na água!';
+  tank.classList.add('bubbles');
+  creation.animate([{transform:'translateX(-50%) translateY(0)'},{transform:'translateX(-50%) translateY(132px)'},{transform:'translateX(-50%) translateY(0)'}],{duration:1800,easing:'ease-in-out'});
+  setTimeout(()=>{
+    busy=false;
+    stage='wet';
+    creation.className='wiggle';
+    tank.classList.remove('bubbles');
+    hint.textContent='Agora ficou molinho e articulado! Aperta Articular!';
+    updateButtons();
+  },1820);
+}
+
+function animateCreation(){
+  if(busy || !['printed','wet','animated'].includes(stage)) return;
+  animateToggle=!animateToggle;
+  if(mode==='water' || stage==='wet'){
+    creation.className = animateToggle ? 'wiggle' : '';
+    hint.textContent = animateToggle ? 'A criação molinha está se mexendo!' : 'A criação parou de se mexer.';
+  } else {
+    creation.className = animateToggle ? 'floaty' : '';
+    hint.textContent = animateToggle ? 'A invenção da fábrica está se mexendo!' : 'A invenção parou de se mexer.';
+  }
+  stage='animated';
+  updateButtons();
+}
+
+function saveCreation(){
+  if(!creation.src) return;
+  const card=document.createElement('div'); card.className='thumb';
+  const img=new Image(); img.src=creation.src; img.alt='Criação';
+  const span=document.createElement('span');
+  span.textContent = mode==='water' ? 'Água' : mode==='3d' ? '3D' : 'Papel';
+  card.appendChild(img); card.appendChild(span);
+  $('gallery').prepend(card);
+  persistGallery();
+  countEl.textContent=$('gallery').children.length;
+  hint.textContent='Criação guardada! Bora fabricar outra.';
+  resetFactory(false);
+}
+
+function persistGallery(){
+  try{
+    const arr=[...$('gallery').children].map(c=>({src:c.querySelector('img').src,label:c.querySelector('span').textContent}));
+    localStorage.setItem('robofabric_gallery_v2',JSON.stringify(arr));
+  }catch(e){}
+}
+
+function loadGallery(){
+  try{
+    const arr=JSON.parse(localStorage.getItem('robofabric_gallery_v2')||'[]');
+    arr.forEach(item=>{
+      const card=document.createElement('div'); card.className='thumb';
+      const img=new Image(); img.src=item.src; img.alt='Criação';
+      const span=document.createElement('span'); span.textContent=item.label;
+      card.appendChild(img); card.appendChild(span);
+      $('gallery').appendChild(card);
+    });
+    countEl.textContent=$('gallery').children.length;
+  }catch(e){}
+}
+
+function resetFactory(changeText=true){
+  busy=false;
+  stage='idle';
+  animateToggle=false;
+  if(mode!=='water') stackCount=0;
+  if(mode==='water'){
+    creation.style.display='none';
+    creation.className='';
+  } else {
+    creation.style.display='none';
+    creation.className='';
+    stackCount=0;
+  }
+  refreshLayers();
+  updateButtons();
+  if(changeText){
+    hint.textContent = mode==='water'
+      ? 'Na Impressora de Água, coloca 4 papéis antes de imprimir. Depois mergulha e articula.'
+      : mode==='3d'
+      ? 'Na Impressora 3D, imprime direto e faz tua invenção ganhar volume.'
+      : 'Na Impressora de Papel, desenha e imprime uma criação clássica da fábrica.';
+  }
+}
+
+loadGallery();
+changeMode('paper');
+presetRobot();
+</script>
+</body>
+</html>
