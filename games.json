@@ -1,1 +1,13 @@
-[{"title":"Caça às estrelas","description":"Toque nas estrelas antes que o tempo acabe!","url":"games/demo/"}]
+[
+  {
+    "title": "Caça às estrelas",
+    "description": "Toque nas estrelas antes que o tempo acabe!",
+    "url": "games/demo/"
+  },
+  {
+    "title": "Corrida do Gato",
+    "description": "Corrida com o gato criada no Scratch.",
+    "url": "games/corrida-do-gato/",
+    "cover": "games/corrida-do-gato/cover.svg"
+  }
+]
