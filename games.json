@@ -7,7 +7,12 @@
   {
     "title": "Squish Caseiro",
     "description": "Jogo Squish Caseiro criado no Scratch.",
-    "url": "games/corrida-do-gato/",
-    "cover": "games/corrida-do-gato/cover.svg"
+    "url": "https://strcp.github.io/kids-games/games/corrida-do-gato/index.html",
+    "cover": "https://strcp.github.io/kids-games/games/corrida-do-gato/cover.svg"
+  },
+  {
+    "title": "Campeonato de Criaturas",
+    "description": "Batalhas de cartas com AURORA, Chama e Gatinho.",
+    "url": "https://strcp.github.io/kids-games/games/campeonato-criaturas/index.html"
   }
 ]
