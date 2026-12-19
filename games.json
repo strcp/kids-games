@@ -14,5 +14,11 @@
     "title": "Campeonato de Criaturas",
     "description": "Batalhas de cartas com AURORA, Chama e Gatinho.",
     "url": "https://strcp.github.io/kids-games/games/campeonato-criaturas/index.html"
+  },
+  {
+    "title": "Rex Craft 🌪️",
+    "description": "Aventura no Velho Oeste com Rex, Felipe, construções e tempestade de areia.",
+    "url": "games/rex-craft/",
+    "cover": "games/rex-craft/cover.svg"
   }
 ]
