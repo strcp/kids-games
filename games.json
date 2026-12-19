@@ -20,5 +20,10 @@
     "description": "Aventura no Velho Oeste com Rex, Felipe, construções e tempestade de areia.",
     "url": "games/rex-craft/",
     "cover": "games/rex-craft/cover.svg"
+  },
+  {
+    "title": "Bichinhos Articulados 🐾",
+    "description": "Axolote preto, T-Rex amarelinho, lagarto amarelo e dragão arco-íris. Brinque de Esconde-Ovo!",
+    "url": "games/bichinhos-articulados/"
   }
 ]
