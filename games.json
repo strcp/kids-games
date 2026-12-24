@@ -25,5 +25,11 @@
     "title": "Bichinhos Articulados 🐾",
     "description": "Axolote preto, T-Rex amarelinho, lagarto amarelo e dragão arco-íris. Brinque de Esconde-Ovo!",
     "url": "games/bichinhos-articulados/"
+  },
+  {
+    "title": "AstroPad AR",
+    "description": "Controle o Mini Astrobot com o touchpad e brinque com a câmera ao vivo.",
+    "url": "games/astropad-ar/",
+    "cover": "games/astropad-ar/cover.png"
   }
 ]
