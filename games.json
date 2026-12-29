@@ -31,5 +31,11 @@
     "description": "Controle o Mini Astrobot com o touchpad e brinque com a câmera ao vivo.",
     "url": "games/astropad-ar/",
     "cover": "games/astropad-ar/cover.png"
+  },
+  {
+    "title": "Camera Battle AR",
+    "description": "Defenda a base com poderes elementais e inimigos virtuais. Câmera opcional.",
+    "url": "games/camera-battle-ar/",
+    "cover": "games/camera-battle-ar/cover.png"
   }
 ]

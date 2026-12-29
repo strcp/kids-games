@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#071423"><title>Camera Battle AR</title>
+<link rel="stylesheet" href="style.css"></head>
+<body><main id="game">
+<video id="cameraFeed" muted autoplay playsinline></video>
+<section class="arena" id="arena">
+<div class="training"></div><canvas id="battle" aria-label="Arena de hologramas virtuais"></canvas>
+<header><div class="brand"><span class="brandmark">◈</span><div><h1>CAMERA <em>BATTLE</em> AR</h1><span id="cameraStatus">TREINO DIGITAL</span></div></div><div class="topbuttons"><button id="cameraBtn" title="Ativar câmera">◉ Câmera</button><button id="pauseBtn" title="Pausar partida">Ⅱ</button></div></header>
+<div class="hud"><div><span>PONTOS</span><strong id="score">0000</strong></div><div class="wave"><span>ONDA</span><strong id="wave">01</strong></div></div>
+<div id="targetHint">Toque somente nos hologramas para disparar.</div>
+<div class="arena-line"><span>LINHA DE DEFESA</span></div>
+<div id="overlay" class="overlay"><div class="intro"><div class="crest">◈</div><h2>Defenda a base!</h2><p>Inimigos 100% virtuais. Jogue com a câmera ao vivo ou em uma arena digital.</p><button id="playCamera" class="primary">◉ Jogar com câmera</button><button id="playDigital" class="secondary">Jogar sem câmera</button><small>A câmera não grava nem envia imagens.</small><p id="cameraError" role="status"></p></div></div>
+</section>
+<section class="armory"><div class="activegun"><div class="weapon-art w3" id="activeArt"></div><div class="active-desc"><span>ARMA ATIVA</span><strong id="activeName">Bazuca</strong><small id="activeDamage">1 de dano</small><div id="charges" class="charges"></div></div></div><div class="arsenal"><div class="weapon-grid" id="weaponGrid"></div><div class="actions"><button id="pique"><span id="ammoIcon">🧸</span> PIQUE</button><button class="fire" id="fireBtn">DISPARAR</button></div></div><div class="ammo-panel" id="ammoPanel" hidden><div class="ammo-title"><strong>PIQUE · Escolha a munição</strong><button id="closePique" aria-label="Fechar">×</button></div><div id="ammoChoices"></div></div></section>
+<section class="base"><canvas id="baseArt" aria-hidden="true"></canvas><div class="base-stats"><div><span>BASE PROTEGIDA</span><strong>Casa</strong></div><div><span>ESCUDO</span><strong id="baseHP">100%</strong></div><div class="meter"><i id="healthbar"></i></div><small id="gameMessage" aria-live="polite">Pronto para a missão.</small></div><button id="resetBtn" title="Reiniciar jogo">↻</button></section>
+</main><script type="module" src="game.mjs"></script></body></html>
