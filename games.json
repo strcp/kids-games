@@ -37,5 +37,17 @@
     "description": "Defenda a base com poderes elementais e inimigos virtuais. Câmera opcional.",
     "url": "games/camera-battle-ar/",
     "cover": "games/camera-battle-ar/cover.png"
+  },
+  {
+    "title": "Magnetron",
+    "description": "Atrai, repele e constrói invenções com peças magnéticas.",
+    "url": "games/magnetron/",
+    "cover": "games/magnetron/cover.png"
+  },
+  {
+    "title": "GU V2 — Nuvenzinha e Gus",
+    "description": "Brinca com a Nuvenzinha Dot, Plim Plim e Pink, controla o clima e cuida das gosminhas.",
+    "url": "games/gu-v2/",
+    "cover": "games/gu-v2/cover.svg"
   }
 ]
