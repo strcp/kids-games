@@ -19,7 +19,7 @@ const tasks=[['seat','💺','Me leva passear na cadeirinha!'],['toy','🧸','Vam
 let x=52,y=87,bx=28,by=88,carrying=false,battery=100,stars=0,task=0,busy=false,walked=false,toastTimer,timer;
 function msg(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2600)}
 function render(){rob.style.left=x+'%';rob.style.top=y+'%';baby.style.left=bx+'%';baby.style.top=by+'%';baby.hidden=carrying;rob.classList.toggle('seated',carrying);$('seat').innerHTML=carrying?'<span>💺</span>Descer':'<span>💺</span>Cadeirinha';$('battery').textContent='🔋 '+battery+'%';$('stars').textContent='⭐ '+stars;let t=tasks[task%tasks.length];$('missionIcon').textContent=t[1];$('missionText').textContent=t[2]}
-function complete(action){if(tasks[task%tasks.length][0]!==action)return;stars++;task++;speakRequest();let c=document.createElement('div');c.className='celebrate';c.textContent='⭐ 💖 ⭐ ✨ ⭐';stage.append(c);setTimeout(()=>c.remove(),1300);render();msg('Missão cumprida! +1 estrela ⭐')}
+function complete(action){if(tasks[task%tasks.length][0]!==action)return;stars++;task++;render();speakRequest();let c=document.createElement('div');c.className='celebrate';c.textContent='⭐ 💖 ⭐ ✨ ⭐';stage.append(c);setTimeout(()=>c.remove(),1300);render();msg('Missão cumprida! +1 estrela ⭐')}
 function move(nx,ny,cost=true){if(!roundActive||busy)return;x=Math.min(93,Math.max(7,nx));y=Math.min(96,Math.max(64,ny));if(cost)battery=Math.max(0,battery-1);render();if(carrying&&!walked){walked=true;complete('seat')}}
 function dir(d){const vec={up:[0,-7],down:[0,7],left:[-7,0],right:[7,0]}[d];move(x+vec[0],y+vec[1])}
 function action(a){if(!roundActive||busy)return;
@@ -29,17 +29,35 @@ let p={toy:[14,86],snack:[84,75],clean:[42,82],build:[73,91],story:[36,89],dance
 move(p[0],p[1],false);busy=true;timer=setTimeout(()=>{busy=false;battery=Math.max(0,battery-3);render();rob.classList.remove('bounce');void rob.offsetWidth;rob.classList.add('bounce');const messages={toy:'O robô brincou de ursinho com a Malu!',snack:'Lanchinho virtual pronto! 🍎',clean:'Tudo limpinho e organizado!',build:'Uma supertorre de blocos! 🧱',story:'Era uma vez um robô que adorava ajudar…',dance:'Davi Robô e Malu estão dançando!'};msg(messages[a]);complete(a)},550)}
 stage.addEventListener('click',e=>{if(e.target.closest('button')||e.target.closest('.mission'))return;let r=stage.getBoundingClientRect();move((e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100)});
 document.querySelectorAll('[data-move]').forEach(b=>b.addEventListener('click',()=>dir(b.dataset.move)));document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',()=>action(b.dataset.action)));document.addEventListener('keydown',e=>{let d={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'}[e.key];if(d){e.preventDefault();dir(d)}});
-for(let id of ['yamper','pikachu'])$(id).onclick=()=>{let on=$(id).classList.toggle('on');$(id).setAttribute('aria-pressed',on);if(id==='pikachu')stage.classList.toggle('night',!on);msg(id==='yamper'?(on?'Luz dos cachorros ligada! 🐶':'Luz dos cachorros desligada!'):(on?'Luz da sala ligada!':'Luz da sala desligada!'));if(on)complete(id)};
-$('reset').onclick=()=>{clearTimeout(timer);x=52;y=87;bx=28;by=88;task=0;stars=0;battery=100;carrying=false;busy=false;walked=false;render();$('yamper').classList.remove('on');$('yamper').setAttribute('aria-pressed','false');$('pikachu').classList.add('on');$('pikachu').setAttribute('aria-pressed','true');stage.classList.remove('night');msg('Novo passeio!')};render();
+for(let id of ['yamper','pikachu'])$(id).onclick=()=>{if(!roundActive)return;let on=$(id).classList.toggle('on');$(id).setAttribute('aria-pressed',on);if(id==='pikachu')stage.classList.toggle('night',!on);msg(id==='yamper'?(on?'Luz dos cachorros ligada! 🐶':'Luz dos cachorros desligada!'):(on?'Luz da sala ligada!':'Luz da sala desligada!'));if(on)complete(id)};
+$('reset').onclick=()=>{if(!roundActive)return;clearTimeout(timer);x=52;y=87;bx=28;by=88;task=0;stars=0;battery=100;carrying=false;busy=false;walked=false;render();$('yamper').classList.remove('on');$('yamper').setAttribute('aria-pressed','false');$('pikachu').classList.add('on');$('pikachu').setAttribute('aria-pressed','true');stage.classList.remove('night');msg('Novo passeio!');speakRequest()};render();
 
 const ROUND_KEY='kids-games:robo-cuidador:round-v3',ROUND_MS=180000,REST_MS=60000;
 let roundActive=false,roundEnd=0,blockedUntil=0,roundClock=null;
 function roundRead(){try{return JSON.parse(localStorage.getItem(ROUND_KEY)||'{}')||{}}catch{return {}}}
 function roundWrite(value){try{localStorage.setItem(ROUND_KEY,JSON.stringify(value))}catch{}}
 function prettyTime(ms){const sec=Math.max(0,Math.ceil(ms/1000));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
-function speakRequest(){if(!roundActive||!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window))return;const line=tasks[task%tasks.length][2];try{const synth=window.speechSynthesis;synth.cancel();const u=new SpeechSynthesisUtterance(line);u.lang='pt-BR';u.volume=1;u.pitch=1.55;u.rate=.92;const voices=synth.getVoices();const br=voices.filter(v=>v.lang.toLowerCase().replace('_','-')==='pt-br');const voice=br.find(v=>/luciana|fernanda|joana|maria|female|francisca|vitoria|vitória/i.test(v.name))||br[0]||voices.find(v=>v.lang.toLowerCase().startsWith('pt'));if(voice)u.voice=voice;u.onerror=()=>{if(roundActive) $('voiceBtn').textContent='🔊 Ouvir novamente'};synth.speak(u)}catch{msg('Toque em Ouvir para tentar novamente.')}} 
+let maluVoice=null,maluSpeech=null;
+function findMaluVoice(){const list=window.speechSynthesis?.getVoices()||[];const br=list.filter(v=>v.lang.toLowerCase().replace('_','-')==='pt-br');return br.find(v=>/luciana|fernanda|joana|maria|female|francisca|vitoria|vitória|camila/i.test(v.name))||br.find(v=>v.localService)||br[0]||list.find(v=>v.lang.toLowerCase().startsWith('pt'))||null}
+function speakRequest(){
+ if(!roundActive)return;
+ if(!('speechSynthesis' in window)||!('SpeechSynthesisUtterance' in window)){msg('Não há voz disponível neste navegador.');return}
+ const line=tasks[task%tasks.length][2];
+ try{
+  const synth=window.speechSynthesis;synth.cancel();synth.resume();
+  const u=new SpeechSynthesisUtterance(line);maluSpeech=u;
+  u.lang='pt-BR';u.volume=1;u.pitch=2;u.rate=.88;
+  maluVoice=maluVoice||findMaluVoice();if(maluVoice)u.voice=maluVoice;
+  $('voiceBtn').textContent='🔊 Ouvir';
+  u.onstart=()=>{if(maluSpeech===u)$('voiceBtn').textContent='🔊 Falando…'};
+  u.onend=()=>{if(maluSpeech===u)$('voiceBtn').textContent='🔊 Ouvir'};
+  u.onerror=e=>{if(maluSpeech===u&&roundActive&&e.error!=='canceled'&&e.error!=='interrupted')$('voiceBtn').textContent='🔊 Ouvir novamente'};
+  synth.speak(u);
+ }catch{msg('Toque em Ouvir para tentar novamente.')}
+}
+if('speechSynthesis' in window)window.speechSynthesis.addEventListener?.('voiceschanged',()=>{if(!maluVoice)maluVoice=findMaluVoice()});
 function goPortal(){window.location.replace('../../')}
-function finishRound(early=false){if(!roundActive)return;roundActive=false;clearInterval(roundClock);try{window.speechSynthesis?.cancel()}catch{}const now=Date.now();roundWrite({end:0,blockedUntil:early?now+REST_MS:Math.max(roundEnd+REST_MS,now)});goPortal()}
+function finishRound(early=false){if(!roundActive)return;roundActive=false;clearInterval(roundClock);clearTimeout(timer);try{window.speechSynthesis?.cancel()}catch{}const now=Date.now();roundWrite({end:0,blockedUntil:early?now+REST_MS:Math.max(roundEnd+REST_MS,now+REST_MS)});goPortal()}
 function roundTick(){if(!roundActive)return;const left=roundEnd-Date.now();$('roundTime').textContent='⏱ '+prettyTime(left);$('roundTime').classList.toggle('ending',left<=30000);if(left<=0)finishRound()}
 function checkGate(){if(roundActive)return;const now=Date.now(),state=roundRead();blockedUntil=Math.max(Number(state.blockedUntil)||0,state.end&&state.end<=now?state.end+REST_MS:0);if(blockedUntil>now){$('gateTitle').textContent='Hora de descansar!';$('gateText').textContent='Podes voltar a jogar em '+prettyTime(blockedUntil-now)+'.';$('startRound').disabled=true;$('startRound').textContent='Aguarde '+prettyTime(blockedUntil-now);$('roundTime').textContent='⏸ '+prettyTime(blockedUntil-now)}else{$('gateTitle').textContent='Vamos brincar?';$('gateText').textContent='A partida tem 3 minutos. Depois, descanse 1 minuto antes de jogar novamente.';$('startRound').disabled=false;$('startRound').textContent='Começar e ouvir a Malu';$('roundTime').textContent='⏱ '+prettyTime(state.end>now?state.end-now:ROUND_MS)}}
 $('startRound').onclick=()=>{checkGate();if($('startRound').disabled)return;const now=Date.now(),state=roundRead();roundEnd=state.end>now?state.end:now+ROUND_MS;roundWrite({end:roundEnd,blockedUntil:0});roundActive=true;$('roundGate').hidden=true;speakRequest();roundTick();roundClock=setInterval(roundTick,200)};
