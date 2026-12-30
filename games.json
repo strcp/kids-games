@@ -49,5 +49,11 @@
     "description": "Brinca com a Nuvenzinha Dot, Plim Plim e Pink, controla o clima e cuida das gosminhas.",
     "url": "games/gu-v2/",
     "cover": "games/gu-v2/cover.svg"
+  },
+  {
+    "title": "Robô Cuidador",
+    "description": "Cuide da nenê, passeie de cadeirinha e cumpra missões com o robô de rodinhas.",
+    "url": "games/robo-cuidador/",
+    "cover": "games/robo-cuidador/cover.png"
   }
 ]
