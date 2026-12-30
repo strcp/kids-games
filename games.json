@@ -55,5 +55,11 @@
     "description": "Cuide da nenê, passeie de cadeirinha e cumpra missões com o robô de rodinhas.",
     "url": "games/robo-cuidador/",
     "cover": "games/robo-cuidador/cover.png"
+  },
+  {
+    "title": "Arena de Pião Elemental",
+    "description": "Escolhe teu pião, gira o lançador e enfrenta rivais em dez níveis de batalha.",
+    "cover": "games/arena-piao-elemental/cover.png",
+    "url": "games/arena-piao-elemental/"
   }
 ]
