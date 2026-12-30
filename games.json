@@ -67,5 +67,11 @@
     "description": "Defenda o jardim com cinco cortadores, construa máquinas e vença a chefona coroada!",
     "cover": "games/cortadores-vs-grama/cover.png",
     "url": "games/cortadores-vs-grama/"
+  },
+  {
+    "title": "Instalação Elétrica",
+    "description": "Desenha, recorta e decora interruptores de brinquedo. Ganha dólares virtuais e imagens para imprimir.",
+    "cover": "games/instalacao-eletrica/cover.png",
+    "url": "games/instalacao-eletrica/"
   }
 ]
