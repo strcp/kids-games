@@ -61,5 +61,11 @@
     "description": "Escolhe teu pião, gira o lançador e enfrenta rivais em dez níveis de batalha.",
     "cover": "games/arena-piao-elemental/cover.png",
     "url": "games/arena-piao-elemental/"
+  },
+  {
+    "title": "Cortadores vs. Grama",
+    "description": "Defenda o jardim com cinco cortadores, construa máquinas e vença a chefona coroada!",
+    "cover": "games/cortadores-vs-grama/cover.png",
+    "url": "games/cortadores-vs-grama/"
   }
 ]
