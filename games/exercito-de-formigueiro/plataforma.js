@@ -1,18 +1,18 @@
 'use strict';
 const $=id=>document.getElementById(id),cv=$('game'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height,F=420,END=3060;
-const roles=[{id:'exploradora',name:'Exploradora',speed:235,jump:510,desc:'Corre mais rápido e encontra caminhos.'},{id:'coletora',name:'Coletora',speed:195,jump:500,desc:'Recolhe migalhas de um pouco mais longe.'},{id:'carregadora',name:'Carregadora',speed:175,jump:655,desc:'Superpulo sobre as chamas para deixá-las tontas.'},{id:'construtora',name:'Construtora',speed:190,jump:505,desc:'Usa Habilidade perto de um buraco para construir uma ponte.'},{id:'guarda',name:'Guarda',speed:195,jump:505,desc:'Escudo: usa Habilidade perto de uma chama tonta.'},{id:'enfermeira',name:'Enfermeira',speed:190,jump:500,desc:'Recupera uma energia com Habilidade (um uso por partida).'}];
+const roles=[{id:'exploradora',name:'Exploradora',speed:235,jump:510,desc:'Corre mais rápido e encontra caminhos.'},{id:'coletora',name:'Coletora',speed:195,jump:500,desc:'Recolhe migalhas de um pouco mais longe.'},{id:'carregadora',name:'Carregadora',speed:175,jump:655,desc:'Superpulo para passar pelas chamas com facilidade.'},{id:'construtora',name:'Construtora',speed:190,jump:505,desc:'Usa Habilidade perto de um buraco para construir uma ponte.'},{id:'guarda',name:'Guarda',speed:195,jump:505,desc:'Escudo: protege das chamas por 2 segundos.'},{id:'enfermeira',name:'Enfermeira',speed:190,jump:500,desc:'Recupera uma energia com Habilidade (um uso por partida).'}];
 const assets={};for(const id of [...roles.map(r=>r.id),'poca','rolo','pratos','esponja','colher','tabua','panela','chama','tonta','cozinha','bancada']){const im=new Image();im.src='arte/'+id+'.webp';assets[id]=im}
 const controls={left:false,right:false};const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const gaps=[[430,520],[1420,1530],[1960,2050]];
 const plat=[{x:465,w:105,y:355,art:'tabua',h:23},{x:710,w:122,y:363,art:'pratos',h:57},{x:910,w:105,y:365,art:'esponja',h:55,bounce:true},{x:1120,w:150,y:350,art:'colher',h:70},{x:1450,w:130,y:345,art:'tabua',h:25},{x:1750,w:125,y:350,art:'pratos',h:70},{x:1980,w:105,y:350,art:'tabua',h:25}];
 const crumbLocations=[[150,395],[290,395],[480,326],[630,395],[770,335],[950,338],[1070,395],[1195,321],[1320,395],[1490,315],[1645,395],[1805,323],[1900,395],[2015,321],[2150,395],[2280,395]];
-let p,crumbs,food,life,bossHP,flames,role,paused,won,clock,cam,last,checkpoint,invincible,healUsed,bridgeList,nextFlame,statusTimeout;
+let p,crumbs,food,life,bossHP,flames,role,paused,won,clock,cam,last,checkpoint,invincible,healUsed,bridgeList,shield;
 function say(s){$('status').textContent=s}
-function reset(){p={x:75,y:F,vy:0,h:64,w:56,ground:true,dir:1};crumbs=crumbLocations.map(([x,y])=>({x,y,taken:false}));food=0;life=3;bossHP=3;flames=[];role=0;paused=false;won=false;clock=0;cam=0;last=0;checkpoint=75;invincible=0;healUsed=false;bridgeList=[];nextFlame=0;controls.left=controls.right=false;$('pause').textContent='⏸';say('O formigueiro está faminto! Recolhe 12 migalhas e enfrenta a Panela Chefona.');ui()}
+function reset(){p={x:75,y:F,vy:0,h:64,w:56,ground:true,dir:1};crumbs=crumbLocations.map(([x,y])=>({x,y,taken:false}));food=0;life=3;bossHP=3;flames=[2370,2575,2780].map(x=>({x,y:F,passed:false}));role=0;paused=false;won=false;clock=0;cam=0;last=0;checkpoint=75;invincible=0;healUsed=false;bridgeList=[];shield=0;controls.left=controls.right=false;$('pause').textContent='⏸';say('O formigueiro está faminto! Recolhe 12 migalhas e enfrenta a Panela Chefona.');ui()}
 function ui(){$('food').textContent=food+'/12';$('life').textContent=life;$('boss').textContent=bossHP+'/3';$('role').textContent=roles[role].name;$('roleinfo').textContent=roles[role].desc;for(let i=0;i<roles.length;i++)$('r'+i)?.classList.toggle('selected',role===i)}
 function choose(i){role=i;ui();say(roles[i].name+': '+roles[i].desc)}
 function jump(){if(!paused&&!won&&p.ground){p.vy=-roles[role].jump;p.ground=false}}
-function power(){if(paused||won)return;const id=roles[role].id;if(id==='guarda'){const f=flames.find(f=>f.stun>0&&Math.abs(f.x-p.x)<180);if(f){flames=flames.filter(x=>x!==f);bossHP--;say('A Guarda apagou a chama tonta! Panela: '+bossHP+'/3.');ui();if(!bossHP){flames=[];say(food>=12?'🏆 Panela derrotada! Leva a comida de volta ao formigueiro!':'Panela derrotada! Recolhe as migalhas que faltam.');checkWin()}}else say('Chega perto de uma chama tonta e usa o escudo.')}
+function power(){if(paused||won)return;const id=roles[role].id;if(id==='guarda'){shield=2;say('Escudo ativado! Passa pelas chamas.');}
  else if(id==='construtora'){const g=gaps.find(g=>!bridgeList.includes(g[0])&&p.x>g[0]-160&&p.x<g[1]+130);if(g){bridgeList.push(g[0]);say('Ponte construída!');}else say('Chega perto de um buraco para construir a ponte.')}
  else if(id==='enfermeira'){if(!healUsed&&life<3){healUsed=true;life++;ui();say('Energia recuperada!')}else say(healUsed?'A enfermeira já usou sua habilidade.':'Tua energia está cheia!')}
  else if(id==='carregadora'){jump();say('Superpulo da Carregadora!')}else say(roles[role].desc)}
@@ -20,7 +20,7 @@ function checkWin(){if(food>=12&&bossHP<=0){won=true;ui();say('🏆 Missão cump
 function hurt(fall=false){if(invincible>0&&!fall)return;life--;if(life<=0){life=3;say('As amigas ajudaram! Tenta de novo a partir deste ponto.')}else say(fall?'Cuidado com os buracos!':'Cuidado com o obstáculo!');p.x=checkpoint;p.y=F;p.vy=0;p.ground=true;invincible=1.5;ui()}
 function onFloor(x){return !gaps.some(g=>x>g[0]&&x<g[1]&&!bridgeList.includes(g[0]))}
 function update(dt){
- if(paused||won)return;clock+=dt;invincible=Math.max(0,invincible-dt);
+ if(paused||won)return;clock+=dt;invincible=Math.max(0,invincible-dt);shield=Math.max(0,shield-dt);
  let vx=(controls.right?1:0)-(controls.left?1:0);
  const wet=p.x>570&&p.x<680||p.x>1570&&p.x<1670;
  if(vx){p.dir=vx;p.x=clamp(p.x+vx*roles[role].speed*dt*(wet&&p.ground?.45:1),35,END-40)}
@@ -34,13 +34,13 @@ function update(dt){
  if(p.x>=2120&&p.x<2250&&p.ground)checkpoint=2160;
  let rollX=1250+Math.sin(clock*1.75)*34;if(Math.abs(p.x-rollX)<52&&p.y>F-38&&p.y-p.h<F)hurt();
  for(const c of crumbs){if(!c.taken&&Math.hypot(c.x-p.x,c.y-(p.y-31))<(role===1?58:40)){c.taken=true;food++;ui();if(food===12)say('Comida suficiente! Agora derrota a Panela Chefona.');checkWin()}}
- if(p.x>=2220&&bossHP>0){if(clock>=nextFlame&&flames.length<3){flames.push({x:2830,age:0,stun:0,y:F});nextFlame=clock+2.6}}
- for(const f of flames){
-  if(f.stun>0){f.stun-=dt;f.y=F;if(f.stun<=0)f.age=0;continue}
-  f.age+=dt;f.x-=95*dt;f.y=F-Math.abs(Math.sin(f.age*4))*74;
-  if(f.x<2200){f.x=2830;f.age=0}
-  if(role===2&&!p.ground&&Math.abs(p.x-f.x)<65&&p.y<f.y-3){f.stun=9;f.y=F;say('Chama tonta! Troca rápido para a Guarda e usa Habilidade perto dela.');continue}
-  if(Math.abs(p.x-f.x)<33&&p.y>f.y-51&&p.y-p.h<f.y)hurt()
+ if(bossHP>0){
+  for(const f of flames){
+   if(f.passed)continue;
+   f.y=F-Math.abs(Math.sin(clock*2+f.x*.01))*10;
+   if(Math.abs(p.x-f.x)<26&&p.y>f.y-30&&p.y-p.h<f.y&&shield<=0&&invincible<=0){hurt();break}
+   if(p.x>f.x+32){f.passed=true;bossHP--;ui();if(bossHP===0){say('Panela Chefona destruída!');checkWin()}else say('Chama ultrapassada! Faltam '+bossHP+' para destruir a panela.')}
+  }
  }
  cam=clamp(p.x-W*.39,0,END-W)
 }
@@ -57,10 +57,10 @@ function draw(){
  for(const c of crumbs){if(c.taken)continue;const bob=Math.sin(clock*3+c.x*.02)*3;ctx.fillStyle='#8f5718';ctx.beginPath();ctx.arc(c.x,c.y+bob,11,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffd378';ctx.beginPath();ctx.arc(c.x-1,c.y+bob-2,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#d99137';ctx.fillRect(c.x-4,c.y+bob-4,3,3);ctx.fillRect(c.x+3,c.y+bob,2,3)}
  if(bossHP>0){sprite('panela',2865,F,255);ctx.fillStyle='#39281e';ctx.fillRect(2745,135,235,16);ctx.fillStyle='#ea7249';ctx.fillRect(2748,138,229*bossHP/3,10);ctx.font='bold 23px system-ui';ctx.fillStyle='#fff7d9';ctx.textAlign='center';ctx.fillText('PANELA CHEFONA',2865,125)}
  else{ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.fillStyle='#fff4c0';ctx.fillText('🔥 Fase vencida!',2865,F-65)}
- for(const f of flames)sprite(f.stun>0?'tonta':'chama',f.x,f.y,64);
- if(p.x>=2100){ctx.fillStyle='#fff2cb';ctx.fillRect(2130,F-70,85,35);ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#4b3323';ctx.fillText('ARENA',2173,F-47)}
+ for(const f of flames)if(!f.passed)sprite('chama',f.x,f.y,43);
+ if(p.x>=2100){ctx.fillStyle='#fff2cb';ctx.fillRect(2130,F-70,85,35);ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#4b3323';ctx.fillText('DESERTO',2173,F-47)}
  const bob=p.ground&&(controls.left||controls.right)?Math.sin(clock*18)*2:0;
- if(invincible<=0||Math.floor(clock*10)%2===0)sprite(roles[role].id,p.x,p.y+bob,p.h,p.dir<0);
+ if(invincible<=0||Math.floor(clock*10)%2===0)sprite(roles[role].id,p.x,p.y+bob,p.h,p.dir<0);if(shield>0){ctx.strokeStyle='#a8ecff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y-32,39,0,Math.PI*2);ctx.stroke()}
  ctx.restore();
  // Progress along the counter
  ctx.fillStyle='#173846cc';ctx.fillRect(16,12,155,12);ctx.fillStyle='#ffd383';ctx.fillRect(16,12,155*p.x/END,12);
