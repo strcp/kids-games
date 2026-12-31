@@ -91,5 +91,10 @@
     "description": "Comanda seis cães pastores, protege 12 ovelhinhas e enfrenta três ondas de lobos.",
     "url": "games/guardioes-da-fazenda/",
     "cover": "games/guardioes-da-fazenda/fazenda.webp"
+  },
+  {
+    "title": "Lily Pad",
+    "description": "Aperta e solta a almofadinha no jogo criado por Davi no Scratch.",
+    "url": "games/lily-pad/"
   }
 ]
