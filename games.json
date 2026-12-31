@@ -79,5 +79,11 @@
     "description": "Constrói uma cidade, controla teu mascote e observa as rotinas automáticas dos amigos.",
     "cover": "games/minicidade-viva/pets/dewey.png",
     "url": "games/minicidade-viva/"
+  },
+  {
+    "title": "Boliche Alienígena",
+    "description": "Mira, ajusta a força e lança uma bolinha viva para derrubar dez pinos alienígenas em movimento.",
+    "cover": "games/boliche-alienigena/bola.webp",
+    "url": "games/boliche-alienigena/"
   }
 ]
