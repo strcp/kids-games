@@ -85,5 +85,11 @@
     "description": "Mira, ajusta a força e lança uma bolinha viva para derrubar dez pinos alienígenas em movimento.",
     "cover": "games/boliche-alienigena/bola.webp",
     "url": "games/boliche-alienigena/"
+  },
+  {
+    "title": "Guardiões da Fazenda",
+    "description": "Comanda seis cães pastores, protege 12 ovelhinhas e enfrenta três ondas de lobos.",
+    "url": "games/guardioes-da-fazenda/",
+    "cover": "games/guardioes-da-fazenda/fazenda.webp"
   }
 ]
