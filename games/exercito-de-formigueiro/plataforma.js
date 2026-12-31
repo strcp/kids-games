@@ -2,11 +2,12 @@
 const $=id=>document.getElementById(id),cv=$('game'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height,F=420,END=3060;
 const roles=[{id:'exploradora',name:'Exploradora',speed:235,jump:510,desc:'Corre mais rápido e encontra caminhos.'},{id:'coletora',name:'Coletora',speed:195,jump:500,desc:'Recolhe migalhas de um pouco mais longe.'},{id:'carregadora',name:'Carregadora',speed:175,jump:655,desc:'Superpulo para passar pelas chamas com facilidade.'},{id:'construtora',name:'Construtora',speed:190,jump:505,desc:'Usa Habilidade perto de um buraco para construir uma ponte.'},{id:'guarda',name:'Guarda',speed:195,jump:505,desc:'Escudo: protege das chamas por 2 segundos.'},{id:'enfermeira',name:'Enfermeira',speed:190,jump:500,desc:'Recupera uma energia com Habilidade (um uso por partida).'}];
 const originalRoles=roles.slice(),storageKey='kids-games-formigueiro-ants-v1',MAX_CUSTOM=12;
-const skillKey='kids-games-formigueiro-skills-v1',equipKey='kids-games-formigueiro-equip-v1',effects={turbo:'Turbo',salto:'Superpulo',escudo:'Escudo',ima:'Ímã de comida',ponte:'Ponte',cura:'Cura'},userSkills=[];
+const skillKey='kids-games-formigueiro-skills-v1',equipKey='kids-games-formigueiro-equip-v1',effects={turbo:'Turbo',salto:'Superpulo',escudo:'Escudo',ima:'Ímã de comida',ponte:'Ponte',cura:'Cura',pisao:'Pisotear Chamas'},userSkills=[];
+const stompAbility={id:'pisoteadora',name:'Pisotear Chamas',speed:195,jump:595,desc:'Pule e caia em cima da chama para apagá-la. O pisão só funciona perto da chama, durante a descida.'};
 function validSkill(s){return s&&typeof s.name==='string'&&s.name.trim()&&/^inventada-\d+$/.test(s.id)&&Array.isArray(s.effects)&&s.effects.length>=1&&s.effects.length<=2&&new Set(s.effects).size===s.effects.length&&s.effects.every(e=>Object.hasOwn(effects,e))&&[1,2,3].includes(s.level)}
 try{const data=JSON.parse(localStorage.getItem(skillKey)||'[]');if(Array.isArray(data))for(const s of data.slice(0,20))if(validSkill(s)&&!userSkills.some(x=>x.id===s.id))userSkills.push({...s,name:s.name.trim().slice(0,24)})}catch{}
 function skillDesc(s){return s.name+' · '+s.effects.map(e=>effects[e]).join(' + ')+' · potência '+s.level+' · recarga '+(4+s.level*2)+' s'}
-function getAbility(id){const base=originalRoles.find(r=>r.id===id);if(base)return base;const s=userSkills.find(x=>x.id===id);return s?{id:s.id,name:s.name,speed:195,jump:505,desc:skillDesc(s),invented:s}:null}
+function getAbility(id){const base=originalRoles.find(r=>r.id===id);if(base)return base;if(id===stompAbility.id)return stompAbility;const s=userSkills.find(x=>x.id===id);return s?{id:s.id,name:s.name,speed:195,jump:505,desc:skillDesc(s),invented:s}:null}
 function makeAnt(name,look,skill){const ability=getAbility(skill),appearance=originalRoles.find(r=>r.id===look);const n=typeof name==='string'?name.trim().slice(0,20):'';if(!ability||!appearance||!n)return null;return {...ability,name:n,art:appearance.id,custom:true}}
 try{const data=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(data))for(const entry of data.slice(0,MAX_CUSTOM)){const ant=makeAnt(entry?.name,entry?.look,entry?.skill);if(ant)roles.push(ant)}}catch{}
 try{const data=JSON.parse(localStorage.getItem(equipKey)||'{}');for(let i=0;i<originalRoles.length;i++){const a=getAbility(data[i]);if(a)roles[i]={...a,name:originalRoles[i].name,art:originalRoles[i].id}}}catch{}
@@ -17,9 +18,9 @@ const controls={left:false,right:false};const clamp=(n,a,b)=>Math.max(a,Math.min
 const gaps=[[430,520],[1420,1530],[1960,2050]];
 const plat=[{x:465,w:105,y:355,art:'tabua',h:23},{x:710,w:122,y:363,art:'pratos',h:57},{x:910,w:105,y:365,art:'esponja',h:55,bounce:true},{x:1120,w:150,y:350,art:'colher',h:70},{x:1450,w:130,y:345,art:'tabua',h:25},{x:1750,w:125,y:350,art:'pratos',h:70},{x:1980,w:105,y:350,art:'tabua',h:25}];
 const crumbLocations=[[150,395],[290,395],[480,326],[630,395],[770,335],[950,338],[1070,395],[1195,321],[1320,395],[1490,315],[1645,395],[1805,323],[1900,395],[2015,321],[2150,395],[2280,395]];
-let p,crumbs,food,life,bossHP,flames,role,paused,won,clock,cam,last,checkpoint,invincible,healUsed,bridgeList,shield,turbo,magnet,skillCooldown;
+let p,crumbs,food,life,bossHP,flames,role,paused,won,clock,cam,last,checkpoint,invincible,healUsed,bridgeList,shield,turbo,magnet,skillCooldown,stompTime;
 function say(s){$('status').textContent=s}
-function reset(){p={x:75,y:F,vy:0,h:64,w:56,ground:true,dir:1};crumbs=crumbLocations.map(([x,y])=>({x,y,taken:false}));food=0;life=3;bossHP=3;flames=[2370,2575,2780].map(x=>({x,y:F,passed:false}));role=0;paused=false;won=false;clock=0;cam=0;last=0;checkpoint=75;invincible=0;healUsed=false;bridgeList=[];shield=0;turbo=0;magnet=0;skillCooldown=0;controls.left=controls.right=false;$('pause').textContent='⏸';say('O formigueiro está faminto! Recolhe 12 migalhas e enfrenta a Panela Chefona.');ui()}
+function reset(){p={x:75,y:F,vy:0,h:64,w:56,ground:true,dir:1};crumbs=crumbLocations.map(([x,y])=>({x,y,taken:false}));food=0;life=3;bossHP=3;flames=[2370,2575,2780].map(x=>({x,y:F,passed:false}));role=0;paused=false;won=false;clock=0;cam=0;last=0;checkpoint=75;invincible=0;healUsed=false;bridgeList=[];shield=0;turbo=0;magnet=0;skillCooldown=0;stompTime=0;controls.left=controls.right=false;$('pause').textContent='⏸';say('O formigueiro está faminto! Recolhe 12 migalhas e enfrenta a Panela Chefona.');ui()}
 function ui(){$('food').textContent=food+'/12';$('life').textContent=life;$('boss').textContent=bossHP+'/3';$('role').textContent=roles[role].name;$('roleinfo').textContent=roles[role].desc;for(let i=0;i<roles.length;i++)$('r'+i)?.classList.toggle('selected',role===i)}
 function choose(i){if(!roles[i])return;role=i;ui();say(roles[i].name+': '+roles[i].desc)}
 function jump(){if(!paused&&!won&&p.ground){p.vy=-roles[role].jump;p.ground=false}}
@@ -29,18 +30,19 @@ for(const effect of custom.effects){
  if(effect==='salto'&&p.ground){p.vy=-(530+custom.level*45);p.ground=false;used=true}
  if(effect==='escudo'){shield=time;used=true}
  if(effect==='ima'){magnet=time;used=true}
+ if(effect==='pisao'){stompTime=time;if(p.ground){p.vy=-595;p.ground=false}used=true}
  if(effect==='ponte'){const g=gaps.find(g=>!bridgeList.includes(g[0])&&p.x>g[0]-160&&p.x<g[1]+130);if(g){bridgeList.push(g[0]);used=true}}
  if(effect==='cura'&&!healUsed&&life<3){healUsed=true;life++;ui();used=true}
 }if(used){skillCooldown=4+custom.level*2;say(custom.name+' ativada!')}else say('Ainda não dá para usar esse efeito aqui.');return}
 const id=roles[role].id;if(id==='guarda'){shield=2;say('Escudo ativado! Passa pelas chamas.');}
  else if(id==='construtora'){const g=gaps.find(g=>!bridgeList.includes(g[0])&&p.x>g[0]-160&&p.x<g[1]+130);if(g){bridgeList.push(g[0]);say('Ponte construída!');}else say('Chega perto de um buraco para construir a ponte.')}
  else if(id==='enfermeira'){if(!healUsed&&life<3){healUsed=true;life++;ui();say('Energia recuperada!')}else say(healUsed?'A enfermeira já usou sua habilidade.':'Tua energia está cheia!')}
- else if(id==='carregadora'){jump();say('Superpulo da Carregadora!')}else say(roles[role].desc)}
+ else if(id==='pisoteadora'){jump();say('Pula e cai sobre uma chama para apagá-la!')}else if(id==='carregadora'){jump();say('Superpulo da Carregadora!')}else say(roles[role].desc)}
 function checkWin(){if(food>=12&&bossHP<=0){won=true;ui();say('🏆 Missão cumprida! O formigueiro tem comida e a Panela Chefona foi vencida!')}}
 function hurt(fall=false){if(invincible>0&&!fall)return;life--;if(life<=0){life=3;say('As amigas ajudaram! Tenta de novo a partir deste ponto.')}else say(fall?'Cuidado com os buracos!':'Cuidado com o obstáculo!');p.x=checkpoint;p.y=F;p.vy=0;p.ground=true;invincible=1.5;ui()}
 function onFloor(x){return !gaps.some(g=>x>g[0]&&x<g[1]&&!bridgeList.includes(g[0]))}
 function update(dt){
- if(paused||won)return;clock+=dt;invincible=Math.max(0,invincible-dt);shield=Math.max(0,shield-dt);turbo=Math.max(0,turbo-dt);magnet=Math.max(0,magnet-dt);skillCooldown=Math.max(0,skillCooldown-dt);
+ if(paused||won)return;clock+=dt;invincible=Math.max(0,invincible-dt);shield=Math.max(0,shield-dt);turbo=Math.max(0,turbo-dt);magnet=Math.max(0,magnet-dt);skillCooldown=Math.max(0,skillCooldown-dt);stompTime=Math.max(0,stompTime-dt);
  let vx=(controls.right?1:0)-(controls.left?1:0);
  const wet=p.x>570&&p.x<680||p.x>1570&&p.x<1670;
  if(vx){p.dir=vx;p.x=clamp(p.x+vx*roles[role].speed*(turbo>0?1.55:1)*dt*(wet&&p.ground?.45:1),35,END-40)}
@@ -58,6 +60,8 @@ function update(dt){
   for(const f of flames){
    if(f.passed)continue;
    f.y=F-Math.abs(Math.sin(clock*2+f.x*.01))*10;
+   const top=f.y-43;
+   if((roles[role].id==='pisoteadora'||stompTime>0)&&p.vy>0&&old<=top&&p.y>=top&&Math.abs(p.x-f.x)<36){f.passed=true;bossHP--;p.y=top;p.vy=-365;p.ground=false;ui();if(bossHP===0){say('Panela Chefona destruída pelo pisão!');checkWin()}else say('💥 Chama apagada com um pisão! Faltam '+bossHP+'.');continue}
    if(Math.abs(p.x-f.x)<26&&p.y>f.y-30&&p.y-p.h<f.y&&shield<=0&&invincible<=0){hurt();break}
    if(p.x>f.x+32){f.passed=true;bossHP--;ui();if(bossHP===0){say('Panela Chefona destruída!');checkWin()}else say('Chama ultrapassada! Faltam '+bossHP+' para destruir a panela.')}
   }
@@ -94,12 +98,12 @@ function previewAnt(){const r=getAbility($('antskill').value)||originalRoles[0];
 $('antlook').onchange=$('antskill').onchange=previewAnt;previewAnt();
 $('antform').onsubmit=e=>{e.preventDefault();if(roles.length>=originalRoles.length+MAX_CUSTOM){$('antnotice').textContent='Limite de '+MAX_CUSTOM+' formigas criadas atingido.';return}const r=makeAnt($('antname').value,$('antlook').value,$('antskill').value);if(!r){$('antnotice').textContent='Escolhe um nome e uma habilidade.';return}roles.push(r);addCrewButton(roles.length-1);choose(roles.length-1);refreshEquip();const saved=saveAnts();$('antnotice').textContent=r.name+' entrou no exército!'+(saved?' Salva neste navegador.':' Disponível nesta partida.');$('antname').value='';$('creator').open=false;document.activeElement?.blur();}
 function opt(select,value,label){const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o)}
-function refreshSkills(){const a=$('antskill'),b=$('equipskill'),av=a.value,bv=b.value;a.replaceChildren();b.replaceChildren();for(let i=0;i<originalRoles.length;i++){opt(a,originalRoles[i].id,skillNames[i]);opt(b,originalRoles[i].id,skillNames[i])}for(const s of userSkills){opt(a,s.id,s.name);opt(b,s.id,s.name)}if(getAbility(av))a.value=av;if(getAbility(bv))b.value=bv;previewAnt()}
+function refreshSkills(){const a=$('antskill'),b=$('equipskill'),av=a.value,bv=b.value;a.replaceChildren();b.replaceChildren();for(let i=0;i<originalRoles.length;i++){opt(a,originalRoles[i].id,skillNames[i]);opt(b,originalRoles[i].id,skillNames[i])}opt(a,stompAbility.id,stompAbility.name);opt(b,stompAbility.id,stompAbility.name);for(const s of userSkills){opt(a,s.id,s.name);opt(b,s.id,s.name)}if(getAbility(av))a.value=av;if(getAbility(bv))b.value=bv;previewAnt()}
 function refreshEquip(){const a=$('equipant'),prev=a.value;a.replaceChildren();for(let i=0;i<roles.length;i++)opt(a,String(i),i===4?'Guarda (soldado)':roles[i].name);a.value=prev!==''&&roles[+prev]?prev:'4';$('equipskill').value=roles[+a.value].id}
 opt($('effect2'),'','Nenhum');for(const [id,name] of Object.entries(effects)){opt($('effect1'),id,name);opt($('effect2'),id,name)}refreshSkills();refreshEquip();
 $('equipant').onchange=()=>{$('equipskill').value=roles[+$('equipant').value].id};
 $('skillform').onsubmit=e=>{e.preventDefault();const n=$('skillname').value.trim().slice(0,24),first=$('effect1').value,second=$('effect2').value,level=Number($('skilllevel').value);if(userSkills.length>=20){$('skillnotice').textContent='Limite de 20 habilidades.';return}const s={id:'inventada-'+(1+Math.max(0,...userSkills.map(x=>Number(x.id.split('-')[1])))),name:n,effects:[...new Set([first,second].filter(Boolean))],level};if(!validSkill(s)){$('skillnotice').textContent='Escolha um nome e pelo menos um efeito.';return}userSkills.push(s);try{localStorage.setItem(skillKey,JSON.stringify(userSkills))}catch{}refreshSkills();$('antskill').value=s.id;previewAnt();$('equipskill').value=s.id;$('skillnotice').textContent=skillDesc(s)+'!';$('skillname').value='';$('equipcreator').open=true;$('skillcreator').open=false};
-$('equipform').onsubmit=e=>{e.preventDefault();const i=Number($('equipant').value),r=roles[i],a=getAbility($('equipskill').value);if(!r||!a)return;roles[i]={...a,name:r.name,art:r.art||originalRoles[i]?.id||r.id,...(r.custom?{custom:true}:{})};saveEquip();saveAnts();choose(i);$('equipnotice').textContent=r.name+' equipou '+(a.invented?a.invented.name:skillNames[originalRoles.findIndex(x=>x.id===a.id)])+'!';$('equipcreator').open=false;document.activeElement?.blur()};
+$('equipform').onsubmit=e=>{e.preventDefault();const i=Number($('equipant').value),r=roles[i],a=getAbility($('equipskill').value);if(!r||!a)return;roles[i]={...a,name:r.name,art:r.art||originalRoles[i]?.id||r.id,...(r.custom?{custom:true}:{})};saveEquip();saveAnts();choose(i);$('equipnotice').textContent=r.name+' equipou '+(a.invented?a.invented.name:a.id===stompAbility.id?stompAbility.name:skillNames[originalRoles.findIndex(x=>x.id===a.id)])+'!';$('equipcreator').open=false;document.activeElement?.blur()};
 
 for(const d of ['left','right']){const b=$(d);b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}controls[d]=true});for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>controls[d]=false)}
 $('jump').onclick=jump;$('power').onclick=power;$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶':'⏸'};$('reset').onclick=reset;
