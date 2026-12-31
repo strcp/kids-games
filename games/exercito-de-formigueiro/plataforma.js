@@ -1,7 +1,11 @@
 'use strict';
 const $=id=>document.getElementById(id),cv=$('game'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height,F=420,END=3060;
 const roles=[{id:'exploradora',name:'Exploradora',speed:235,jump:510,desc:'Corre mais rápido e encontra caminhos.'},{id:'coletora',name:'Coletora',speed:195,jump:500,desc:'Recolhe migalhas de um pouco mais longe.'},{id:'carregadora',name:'Carregadora',speed:175,jump:655,desc:'Superpulo para passar pelas chamas com facilidade.'},{id:'construtora',name:'Construtora',speed:190,jump:505,desc:'Usa Habilidade perto de um buraco para construir uma ponte.'},{id:'guarda',name:'Guarda',speed:195,jump:505,desc:'Escudo: protege das chamas por 2 segundos.'},{id:'enfermeira',name:'Enfermeira',speed:190,jump:500,desc:'Recupera uma energia com Habilidade (um uso por partida).'}];
-const assets={};for(const id of [...roles.map(r=>r.id),'poca','rolo','pratos','esponja','colher','tabua','panela','chama','tonta','cozinha','bancada']){const im=new Image();im.src='arte/'+id+'.webp';assets[id]=im}
+const originalRoles=roles.slice(),storageKey='kids-games-formigueiro-ants-v1',MAX_CUSTOM=12;
+function makeAnt(name,look,skill){const ability=originalRoles.find(r=>r.id===skill),appearance=originalRoles.find(r=>r.id===look);const n=typeof name==='string'?name.trim().slice(0,20):'';if(!ability||!appearance||!n)return null;return {...ability,name:n,art:appearance.id,custom:true}}
+try{const data=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(data))for(const entry of data.slice(0,MAX_CUSTOM)){const ant=makeAnt(entry?.name,entry?.look,entry?.skill);if(ant)roles.push(ant)}}catch{}
+function saveAnts(){try{localStorage.setItem(storageKey,JSON.stringify(roles.filter(r=>r.custom).map(r=>({name:r.name,look:r.art,skill:r.id}))));return true}catch{return false}}
+const assets={};for(const id of [...originalRoles.map(r=>r.id),'poca','rolo','pratos','esponja','colher','tabua','panela','chama','tonta','cozinha','bancada']){const im=new Image();im.src='arte/'+id+'.webp';assets[id]=im}
 const controls={left:false,right:false};const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const gaps=[[430,520],[1420,1530],[1960,2050]];
 const plat=[{x:465,w:105,y:355,art:'tabua',h:23},{x:710,w:122,y:363,art:'pratos',h:57},{x:910,w:105,y:365,art:'esponja',h:55,bounce:true},{x:1120,w:150,y:350,art:'colher',h:70},{x:1450,w:130,y:345,art:'tabua',h:25},{x:1750,w:125,y:350,art:'pratos',h:70},{x:1980,w:105,y:350,art:'tabua',h:25}];
@@ -10,7 +14,7 @@ let p,crumbs,food,life,bossHP,flames,role,paused,won,clock,cam,last,checkpoint,i
 function say(s){$('status').textContent=s}
 function reset(){p={x:75,y:F,vy:0,h:64,w:56,ground:true,dir:1};crumbs=crumbLocations.map(([x,y])=>({x,y,taken:false}));food=0;life=3;bossHP=3;flames=[2370,2575,2780].map(x=>({x,y:F,passed:false}));role=0;paused=false;won=false;clock=0;cam=0;last=0;checkpoint=75;invincible=0;healUsed=false;bridgeList=[];shield=0;controls.left=controls.right=false;$('pause').textContent='⏸';say('O formigueiro está faminto! Recolhe 12 migalhas e enfrenta a Panela Chefona.');ui()}
 function ui(){$('food').textContent=food+'/12';$('life').textContent=life;$('boss').textContent=bossHP+'/3';$('role').textContent=roles[role].name;$('roleinfo').textContent=roles[role].desc;for(let i=0;i<roles.length;i++)$('r'+i)?.classList.toggle('selected',role===i)}
-function choose(i){role=i;ui();say(roles[i].name+': '+roles[i].desc)}
+function choose(i){if(!roles[i])return;role=i;ui();say(roles[i].name+': '+roles[i].desc)}
 function jump(){if(!paused&&!won&&p.ground){p.vy=-roles[role].jump;p.ground=false}}
 function power(){if(paused||won)return;const id=roles[role].id;if(id==='guarda'){shield=2;say('Escudo ativado! Passa pelas chamas.');}
  else if(id==='construtora'){const g=gaps.find(g=>!bridgeList.includes(g[0])&&p.x>g[0]-160&&p.x<g[1]+130);if(g){bridgeList.push(g[0]);say('Ponte construída!');}else say('Chega perto de um buraco para construir a ponte.')}
@@ -33,7 +37,7 @@ function update(dt){
  if(p.y>H+90){hurt(true);return}
  if(p.x>=2120&&p.x<2250&&p.ground)checkpoint=2160;
  let rollX=1250+Math.sin(clock*1.75)*34;if(Math.abs(p.x-rollX)<52&&p.y>F-38&&p.y-p.h<F)hurt();
- for(const c of crumbs){if(!c.taken&&Math.hypot(c.x-p.x,c.y-(p.y-31))<(role===1?58:40)){c.taken=true;food++;ui();if(food===12)say('Comida suficiente! Agora derrota a Panela Chefona.');checkWin()}}
+ for(const c of crumbs){if(!c.taken&&Math.hypot(c.x-p.x,c.y-(p.y-31))<(roles[role].id==='coletora'?58:40)){c.taken=true;food++;ui();if(food===12)say('Comida suficiente! Agora derrota a Panela Chefona.');checkWin()}}
  if(bossHP>0){
   for(const f of flames){
    if(f.passed)continue;
@@ -60,16 +64,22 @@ function draw(){
  for(const f of flames)if(!f.passed)sprite('chama',f.x,f.y,43);
  if(p.x>=2100){ctx.fillStyle='#fff2cb';ctx.fillRect(2130,F-70,85,35);ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle='#4b3323';ctx.fillText('DESERTO',2173,F-47)}
  const bob=p.ground&&(controls.left||controls.right)?Math.sin(clock*18)*2:0;
- if(invincible<=0||Math.floor(clock*10)%2===0)sprite(roles[role].id,p.x,p.y+bob,p.h,p.dir<0);if(shield>0){ctx.strokeStyle='#a8ecff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y-32,39,0,Math.PI*2);ctx.stroke()}
+ if(invincible<=0||Math.floor(clock*10)%2===0)sprite(roles[role].art||roles[role].id,p.x,p.y+bob,p.h,p.dir<0);if(shield>0){ctx.strokeStyle='#a8ecff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y-32,39,0,Math.PI*2);ctx.stroke()}
  ctx.restore();
  // Progress along the counter
  ctx.fillStyle='#173846cc';ctx.fillRect(16,12,155,12);ctx.fillStyle='#ffd383';ctx.fillRect(16,12,155*p.x/END,12);
  if(paused||won){ctx.fillStyle='#173846c9';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#fff2c5';ctx.font='bold 38px system-ui';ctx.fillText(won?'🏆 Formigueiro salvo!':'Pausado',W/2,H/2);ctx.font='20px system-ui';ctx.fillText(won?'Recolheste comida e derrotaste a Panela!':'Carrega ▶ para continuar',W/2,H/2+43)}
 }
-for(let i=0;i<roles.length;i++){const r=roles[i],b=document.createElement('button');b.id='r'+i;b.innerHTML='<img src="arte/'+r.id+'.webp" alt=""><span>'+r.name+'</span>';b.setAttribute('aria-label','Escolher '+r.name);b.onclick=()=>choose(i);$('crew').append(b)}
+function addCrewButton(i){const r=roles[i],b=document.createElement('button'),img=document.createElement('img'),label=document.createElement('span');b.id='r'+i;img.src='arte/'+(r.art||r.id)+'.webp';img.alt='';label.textContent=r.name;b.append(img,label);b.setAttribute('aria-label','Escolher '+r.name);b.onclick=()=>choose(i);$('crew').append(b)}
+for(let i=0;i<roles.length;i++)addCrewButton(i);
+const skillNames=['Velocidade','Coleta ampliada','Superpulo','Construir pontes','Escudo','Curar energia'];
+for(const [i,r] of originalRoles.entries()){for(const [select,label] of [[$('antlook'),r.name],[$('antskill'),skillNames[i]]]){const opt=document.createElement('option');opt.value=r.id;opt.textContent=label;select.append(opt)}}
+function previewAnt(){const r=originalRoles.find(r=>r.id===$('antskill').value)||originalRoles[0];$('antpreview').src='arte/'+($('antlook').value||originalRoles[0].id)+'.webp';$('antdesc').textContent=r.desc}
+$('antlook').onchange=$('antskill').onchange=previewAnt;previewAnt();
+$('antform').onsubmit=e=>{e.preventDefault();if(roles.length>=originalRoles.length+MAX_CUSTOM){$('antnotice').textContent='Limite de '+MAX_CUSTOM+' formigas criadas atingido.';return}const r=makeAnt($('antname').value,$('antlook').value,$('antskill').value);if(!r){$('antnotice').textContent='Escolhe um nome e uma habilidade.';return}roles.push(r);addCrewButton(roles.length-1);choose(roles.length-1);const saved=saveAnts();$('antnotice').textContent=r.name+' entrou no exército!'+(saved?' Salva neste navegador.':' Disponível nesta partida.');$('antname').value='';$('creator').open=false;document.activeElement?.blur();}
 for(const d of ['left','right']){const b=$(d);b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{}controls[d]=true});for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>controls[d]=false)}
 $('jump').onclick=jump;$('power').onclick=power;$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶':'⏸'};$('reset').onclick=reset;
-document.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp',' ','a','d','e','1','2','3','4','5','6'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key==='a')controls.left=true;if(e.key==='ArrowRight'||e.key==='d')controls.right=true;if(e.key==='ArrowUp'||e.key===' '){if(!e.repeat)jump()}if(e.key==='e'&&!e.repeat)power();if(/^[1-6]$/.test(e.key))choose(+e.key-1)});
+document.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA','SUMMARY'].includes(e.target?.tagName))return;if(['ArrowLeft','ArrowRight','ArrowUp',' ','a','d','e','1','2','3','4','5','6'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key==='a')controls.left=true;if(e.key==='ArrowRight'||e.key==='d')controls.right=true;if(e.key==='ArrowUp'||e.key===' '){if(!e.repeat)jump()}if(e.key==='e'&&!e.repeat)power();if(/^[1-6]$/.test(e.key))choose(+e.key-1)});
 document.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')controls.left=false;if(e.key==='ArrowRight'||e.key==='d')controls.right=false});window.addEventListener('blur',()=>{controls.left=controls.right=false});
 function frame(now){const dt=Math.min(.035,(now-(last||now))/1000);last=now;update(dt);draw();requestAnimationFrame(frame)}
 reset();requestAnimationFrame(frame);
