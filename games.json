@@ -73,5 +73,11 @@
     "description": "Desenha, recorta e decora interruptores de brinquedo. Ganha dólares virtuais e imagens para imprimir.",
     "cover": "games/instalacao-eletrica/cover.png",
     "url": "games/instalacao-eletrica/"
+  },
+  {
+    "title": "MiniCidade Viva",
+    "description": "Constrói uma cidade, controla teu mascote e observa as rotinas automáticas dos amigos.",
+    "cover": "games/minicidade-viva/pets/dewey.png",
+    "url": "games/minicidade-viva/"
   }
 ]
